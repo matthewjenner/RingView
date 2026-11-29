@@ -135,6 +135,12 @@ Directory.Packages.props   Central package versions (check nuget.org before addi
 - **Start with Windows and updates only act in an installed copy**
   (Velopack `IsInstalled`); dev, demo and `artifacts/publish` runs leave the
   registry alone and show no update banner.
+- **Live video sockets are IPv4** (`X_BindAddress = IPAddress.Any` in
+  `SipSorceryPeer`). SIPSorcery's default dual-stack `::` sockets slipped past
+  ExpressVPN's per-app bypass, and its tunnel (MTU 1350) drops Ring's full-size
+  video packets (~1388-byte payloads), which smeared the picture. Each session's
+  end logs its video receive stats (packets, lost, late, largest payload,
+  full-size count); loss with no full-size packets means a path MTU problem.
 - **Video behind means skip to a keyframe** (`VideoPipeline.Push`); never drop
   single H.264 pictures, which smears the image.
 - **Keep ring-client-api's error texts** where `RingErrorClassifier` matches on

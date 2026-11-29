@@ -55,6 +55,11 @@ public sealed class DiagLog(IDiagSink sink, SecretRedactor redactor)
 
     public void SettingsWriteFailed(Exception error) => Emit(DiagLevel.Error, "Settings", "failed to persist settings: " + error.Message);
 
+    /// <summary>How one live session's video arrived (logged as the session ends).</summary>
+    public void LiveVideoReceived(long cameraId, long packets, long lost, double lossPercent, long late, int largestPayload, long largePackets) =>
+        Emit(lost > 0 ? DiagLevel.Warn : DiagLevel.Info, "Stream",
+            F($"camera {cameraId} video: {packets} packets, {lost} lost ({lossPercent:F1}%), {late} late, largest payload {largestPayload} B, {largePackets} full-size"));
+
     public void UpdatesDisabled() => Emit(DiagLevel.Info, "Updates", "auto-update disabled (not an installed build)");
 
     public void UpdateFound(string version) => Emit(DiagLevel.Info, "Updates", "update v" + version + " available; downloading");

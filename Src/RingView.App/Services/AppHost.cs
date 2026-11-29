@@ -95,7 +95,8 @@ public sealed class AppHost : IDisposable
         UpdateService updates = null!;
         var updater = new VelopackUpdater();
         loop.Send(_ => controller = new WallController(
-            new RingConnector(http, media, TimeProvider.System),
+            new RingConnector(http, media, TimeProvider.System, (id, v) =>
+                log.LiveVideoReceived(id, v.Packets, v.Lost, v.LossPercent, v.Late, v.LargestPayload, v.LargePackets)),
             new RingSignIn(http, redactor),
             vault,
             new JsonSettingsFile(paths.Settings),

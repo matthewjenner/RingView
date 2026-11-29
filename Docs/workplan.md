@@ -397,6 +397,30 @@ RingView`. Push-notification registration is not ported (unused).
   - Delete the unused `GH_TOKEN` secret (and revoke its token).
   - Ship 0.2.1 to prove an update end to end.
 
+### VPN packet loss (0.2.1)
+
+- **2026-11-29 - Smeared, unusable video over a VPN, found and fixed.** The
+  Electron app had it too. Measured with new per-session receive stats
+  (`RtpVideoStats`, printed by `Tools/RingView.Smoke` and logged by the app):
+  - Over ExpressVPN (Lightway, tunnel MTU 1350), every session lost 48-84% of
+    its video packets. The largest payload received was 1300 bytes; none were
+    late or duplicated. Ring sends full-size packets with ~1388-byte payloads
+    (~1440 bytes on the wire), so the tunnel dropped exactly those. Windows
+    never reassembled a fragment, so they were dropped, not fragmented. Resends
+    (NACK) could not help: they are the same size.
+  - ExpressVPN split tunneling (Bypass VPN for RingView.exe) installed its
+    filter but had no effect: SIPSorcery's default dual-stack `::` sockets were
+    not redirected.
+  - With IPv4 sockets (`X_BindAddress = IPAddress.Any`) and the bypass rule, 15
+    sessions over two runs with the VPN connected lost 0 packets and received
+    full-size payloads. A/B with dual-stack sockets under the same rule: loss
+    returned in every session opened while the VPN was up.
+  - Fix for users: IPv4 sockets in the app (0.2.1), plus the VPN's per-app
+    bypass for RingView. Everything else stays in the tunnel.
+- **Next:** a damaged stream must not show a damaged or stale picture. Detect
+  frames assembled with missing packets, stop decoding until a complete
+  keyframe, request one at once, and show a red error on the tile meanwhile.
+
 ### Decisions log
 
 - **2026-11-10** - Ship v0.2.0 before removing the Electron sources: the

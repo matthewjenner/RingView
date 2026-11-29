@@ -42,7 +42,9 @@ internal static class ProductionSmoke
         await loop.InvokeAsync(async () =>
         {
             controller = new WallController(
-                new RingConnector(http, router, TimeProvider.System),
+                new RingConnector(http, router, TimeProvider.System, (id, v) => Console.WriteLine(
+                    $"{Pos(id)} session video: {v.Packets} packets, {v.Lost} lost ({v.LossPercent:F1}%), {v.Late} late, " +
+                    $"{v.Duplicates} dup, largest payload {v.LargestPayload} B, {v.LargePackets} full-size (>= {RtpVideoStats.LargePayload} B)")),
                 new RingSignIn(http, redactor),
                 new CountingVault(new DpapiTokenVault(paths.Token), () => Interlocked.Increment(ref rotations)),
                 new ReadOnlySettings(paths.Settings),

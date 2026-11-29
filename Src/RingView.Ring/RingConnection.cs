@@ -16,6 +16,7 @@ public sealed class RingConnection : IRingConnection
     private readonly TimeProvider _time;
     private readonly Func<ISignalingChannel> _channels;
     private readonly Func<IRingPeer> _peers;
+    private readonly Action<long, RtpVideoStatsSnapshot>? _sessionStats;
     private readonly SynchronizationContext? _loop;
     private readonly RingSnapshots _snapshots;
     private readonly CancellationTokenSource _disconnect = new();
@@ -24,13 +25,14 @@ public sealed class RingConnection : IRingConnection
     private Task<List<RingDevice>>? _devices;
 
     internal RingConnection(HttpClient http, string wrappedToken, ILiveMediaRouter media, TimeProvider time,
-        Func<ISignalingChannel> channels, Func<IRingPeer> peers)
+        Func<ISignalingChannel> channels, Func<IRingPeer> peers, Action<long, RtpVideoStatsSnapshot>? sessionStats = null)
     {
         _rest = new RingRestClient(http, wrappedToken, time);
         _media = media;
         _time = time;
         _channels = channels;
         _peers = peers;
+        _sessionStats = sessionStats;
         _loop = SynchronizationContext.Current;
         _snapshots = new RingSnapshots(_rest, DeviceAsync, time);
         _rest.TokenRotated += token => Post(() => TokenRotated?.Invoke(token));
@@ -96,6 +98,7 @@ public sealed class RingConnection : IRingConnection
         {
             lock (_gate)
                 _live.Remove(session);
+            _sessionStats?.Invoke(cameraId, peer.VideoStats);
         };
         try
         {
@@ -127,8 +130,13 @@ public sealed class RingConnection : IRingConnection
 }
 
 /// <summary>Creates <see cref="RingConnection"/>s from stored tokens.</summary>
-public sealed class RingConnector(HttpClient http, ILiveMediaRouter media, TimeProvider time) : IRingConnector
+/// <param name="sessionStats">
+/// Called (on the connection's loop) as each live session ends, with its camera and how its video
+/// arrived: the evidence for packet loss on the network path.
+/// </param>
+public sealed class RingConnector(HttpClient http, ILiveMediaRouter media, TimeProvider time,
+    Action<long, RtpVideoStatsSnapshot>? sessionStats = null) : IRingConnector
 {
     public IRingConnection Connect(string refreshToken) =>
-        new RingConnection(http, refreshToken, media, time, () => new SignalingSocket(), () => new SipSorceryPeer(time));
+        new RingConnection(http, refreshToken, media, time, () => new SignalingSocket(), () => new SipSorceryPeer(time), sessionStats);
 }

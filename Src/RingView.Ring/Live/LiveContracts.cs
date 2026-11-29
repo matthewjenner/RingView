@@ -38,6 +38,9 @@ public interface IRingPeer : IDisposable
     /// <summary>An audio RTP payload, its RTP timestamp, and the codec its payload type names.</summary>
     event Action<byte[], uint, AudioCodec>? AudioPayload;
 
+    /// <summary>What the video RTP stream looked like on arrival (loss, reordering, sizes).</summary>
+    RtpVideoStatsSnapshot VideoStats { get; }
+
     Task<string> CreateOfferAsync();
 
     /// <summary>Applies Ring's answer; false if the peer rejected it.</summary>

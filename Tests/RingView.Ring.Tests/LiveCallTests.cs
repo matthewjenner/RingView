@@ -155,6 +155,8 @@ public sealed class LiveCallTests
     {
         public string? Answer { get; private set; }
 
+        public RtpVideoStatsSnapshot VideoStats => default;
+
         public event Action<string, int>? LocalCandidate;
         public event Action<PeerState>? StateChanged;
         public event Action<byte[], uint>? VideoFrame

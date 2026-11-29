@@ -62,7 +62,9 @@ their swaps don't coincide.
 ```
 
 When decoding falls behind, the pipeline skips to the next keyframe rather than
-dropping single pictures. Snapshot-mode cameras run a `SnapshotLoop` interval
+dropping single pictures. The peer binds IPv4 sockets, and each session logs how
+its video arrived (`RtpVideoStats`: packets, lost, late, largest payload), so
+network loss can be told apart from decoder trouble. Snapshot-mode cameras run a `SnapshotLoop` interval
 instead; a failed fetch keeps the last good frame.
 
 ## Security

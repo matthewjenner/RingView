@@ -29,6 +29,7 @@ internal sealed class SipSorceryPeer : IRingPeer
 
     private readonly RTCPeerConnection _pc;
     private readonly TimeProvider _time;
+    private readonly RtpVideoStats _videoStats = new();
     private ITimer? _keyFrames;
     private int _disposed;
 
@@ -38,6 +39,10 @@ internal sealed class SipSorceryPeer : IRingPeer
         _pc = new RTCPeerConnection(new RTCConfiguration
         {
             iceServers = [.. IceServers.Select(u => new RTCIceServer { urls = u })],
+            // IPv4 sockets, not SIPSorcery's default dual-stack "::". Ring's media is IPv4. With
+            // dual-stack sockets, ExpressVPN's per-app bypass (split tunneling) had no effect: the
+            // video still went through the tunnel (see Docs/workplan.md, VPN packet loss).
+            X_BindAddress = IPAddress.Any,
         });
         _pc.addTrack(new MediaStreamTrack(SDPMediaTypesEnum.audio, false,
         [
@@ -66,8 +71,12 @@ internal sealed class SipSorceryPeer : IRingPeer
         {
             if (kind == SDPMediaTypesEnum.audio)
                 AudioPayload?.Invoke(packet.Payload, packet.Header.Timestamp, packet.Header.PayloadType == 0 ? AudioCodec.Pcmu : AudioCodec.Opus);
-            else if (kind == SDPMediaTypesEnum.video && _keyFrames is null)
-                StartKeyFrameRequests();
+            else if (kind == SDPMediaTypesEnum.video)
+            {
+                _videoStats.Record(packet.Header.SequenceNumber, packet.Payload.Length);
+                if (_keyFrames is null)
+                    StartKeyFrameRequests();
+            }
         };
         _pc.OnVideoFrameReceived += (IPEndPoint _, uint timestamp, byte[] frame, VideoFormat _) => VideoFrame?.Invoke(frame, timestamp);
     }
@@ -76,6 +85,8 @@ internal sealed class SipSorceryPeer : IRingPeer
     public event Action<PeerState>? StateChanged;
     public event Action<byte[], uint>? VideoFrame;
     public event Action<byte[], uint, AudioCodec>? AudioPayload;
+
+    public RtpVideoStatsSnapshot VideoStats => _videoStats.Snapshot();
 
     public async Task<string> CreateOfferAsync()
     {
