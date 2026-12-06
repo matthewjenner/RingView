@@ -473,6 +473,18 @@ RingView`. Push-notification registration is not ported (unused).
   publish with the new pin carries System.Private.CoreLib 10.0.15. Stay on the
   LTS line (10.0.x) and move the pin with each servicing release.
 
+### .NET LTS lock
+
+- **2026-12-06 - `global.json` locks the major, not an SDK build.** It now reads
+  `10.0.100` with `rollForward: latestFeature` and `allowPrerelease: false`:
+  any GA .NET 10 SDK, never 11. CI's `setup-dotnet` (v6) turns `latestFeature`
+  into channel `10.0`, so each release builds on the newest 10.0 SDK and bundles
+  its runtime without a manual pin bump (supersedes the 0.2.4 pin above).
+  Windows projects target `net10.0-windows10.0.26100.0`, the newest Windows SDK
+  the .NET 10 SDK supports; the minimum OS stays 10.0.19041.0
+  (`SupportedOSPlatformVersion`). Packages unchanged: all were already latest
+  stable, and ProtectedData / TimeProvider.Testing stay on 10.x (11.x is STS).
+
 ### Decisions log
 
 - **2026-11-10** - Ship v0.2.0 before removing the Electron sources: the

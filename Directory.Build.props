@@ -24,8 +24,9 @@
 
   <!-- Shared values for the Windows-specific projects; Core and Core.Tests ignore them. -->
   <PropertyGroup>
+    <!-- The newest Windows SDK the .NET 10 SDK supports; it sets the APIs compiled against, not the minimum OS. -->
+    <RingViewWindowsTfm>net10.0-windows10.0.26100.0</RingViewWindowsTfm>
     <!-- 19041 = Windows 10 2004, the oldest supported build with the Media Foundation and D3D11 video APIs used. -->
-    <RingViewWindowsTfm>net10.0-windows10.0.19041.0</RingViewWindowsTfm>
     <RingViewMinWindows>10.0.19041.0</RingViewMinWindows>
   </PropertyGroup>
 </Project>

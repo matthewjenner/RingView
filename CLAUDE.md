@@ -194,8 +194,9 @@ for docs, tests, CI or refactors.
 - **Verify a packaging change before it ships**: `./Scripts/pack.sh` builds the
   same installer into `artifacts/`; `artifacts/publish/RingView.exe --demo`
   runs it uninstalled.
-- **The release bundles the runtime of the SDK in `global.json`** (self-contained).
-  A .NET 10 servicing release (often security fixes) reaches users only when the
-  pin moves to its SDK and a version ships: check
-  `dotnet --list-sdks` and the 10.0 release notes when bumping.
+- **The release bundles the runtime of the newest .NET 10 SDK** (self-contained).
+  `global.json` locks the major only (`10.0.100`, `latestFeature`, no
+  prereleases), so CI's `setup-dotnet` installs the latest 10.0 SDK; a .NET 10
+  servicing release (often security fixes) reaches users with the next version
+  that ships. Never move to an STS major (11).
 - Builds are unsigned (personal use), so SmartScreen may prompt on install.
