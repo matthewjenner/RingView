@@ -118,4 +118,22 @@ public sealed class TileDisplayTests
         Show(Wired, Live).BatteryText.Should().BeNull();
         Show(BatteryCam with { BatteryLevel = null }, Snap).BatteryText.Should().BeNull();
     }
+
+    [Theory]
+    [InlineData(0, BatteryTone.Current)]
+    [InlineData(29, BatteryTone.Current)]
+    [InlineData(30, BatteryTone.Stale)]
+    [InlineData(119, BatteryTone.Stale)]
+    [InlineData(120, BatteryTone.VeryStale)]
+    [InlineData(24 * 60, BatteryTone.VeryStale)]
+    public void TheBatteryLevelColorsByTheAgeOfRingsLastReport(int minutesAgo, BatteryTone tone) =>
+        Show(BatteryCam with { BatteryReportedAt = Now.AddMinutes(-minutesAgo) }, Snap).BatteryTone.Should().Be(tone);
+
+    [Fact]
+    public void AnUnknownOrFutureReportTimeIsNotFlagged()
+    {
+        Show(BatteryCam, Snap).BatteryTone.Should().Be(BatteryTone.Current, "no report time to judge by");
+        Show(BatteryCam with { BatteryReportedAt = Now.AddMinutes(1) }, Snap).BatteryTone
+            .Should().Be(BatteryTone.Current, "Ring's clock can run slightly ahead of this one");
+    }
 }

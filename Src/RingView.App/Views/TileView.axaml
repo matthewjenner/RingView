@@ -82,7 +82,9 @@
                         </StackPanel>
                         <TextBlock Classes="dim" FontSize="12" Text="{Binding ModePillText}" IsVisible="{Binding StatusSnapshot}" VerticalAlignment="Center" />
                         <TextBlock Classes="dim" FontSize="13" Text="idle" IsVisible="{Binding StatusIdle}" VerticalAlignment="Center" />
-                        <Border Classes="battery" IsVisible="{Binding HasBatteryText}">
+                        <Border Classes="battery" IsVisible="{Binding HasBatteryText}"
+                                Classes.stale="{Binding BatteryStale}" Classes.verystale="{Binding BatteryVeryStale}"
+                                ToolTip.Tip="Battery level as last reported to Ring. Orange: no report for 30 min. Red: none for 2 h.">
                             <TextBlock Classes="dim" Text="{Binding BatteryText}" />
                         </Border>
                         <Button Classes="link xs" Content="Stop" IsVisible="{Binding ShowStop}" Command="{Binding StopCommand}" />

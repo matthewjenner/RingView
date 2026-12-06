@@ -417,9 +417,31 @@ RingView`. Push-notification registration is not ported (unused).
     returned in every session opened while the VPN was up.
   - Fix for users: IPv4 sockets in the app (0.2.1), plus the VPN's per-app
     bypass for RingView. Everything else stays in the tunnel.
-- **Next:** a damaged stream must not show a damaged or stale picture. Detect
+- **Still to do:** a damaged stream must not show a damaged or stale picture. Detect
   frames assembled with missing packets, stop decoding until a complete
   keyframe, request one at once, and show a red error on the tile meanwhile.
+
+### Battery freshness and package refresh (0.2.2)
+
+- **2026-12-06 - The battery % could be a day old.** It was read once per
+  connection (at launch) and never again. Measured with
+  `Tools/RingView.Smoke battery` / `battery-watch`:
+  - Ring's device list carries the camera's last report time
+    (`health.last_update_time`, Unix seconds), equal to the health endpoint's
+    `updated_at`; both gave the same level, so no extra request is needed.
+  - Reports came minutes to tens of minutes apart. Two minutes of live view did
+    not produce one. The report time can be slightly ahead of this PC's clock.
+  - Fix: reload the camera list every minute while connected (cloud data, does
+    not wake the camera; homebridge-ring polls every 20 s by default). The pill
+    turns orange at 30 min without a report and red at 2 h. Each change of
+    level or report time is logged, to tune the thresholds from real cadence.
+- **2026-12-06 - Packages refreshed**, staying on .NET 10 (LTS): Microsoft.* and
+  System.* packages track 10.x, not the 11.x STS line. SIPSorcery 10.0.17 ->
+  10.0.21 includes the fix for GHSA-mc26-5x96-8x52 (DTLS handshakes could block
+  thread-pool workers) plus ICE/BUNDLE changes, so it gets a live smoke test
+  before release. Avalonia 12.2.1, Concentus 2.2.3, xunit.v3 4.0.4,
+  ProtectedData 10.0.15, TimeProvider.Testing 10.11.1. NAudio stays 3.3.0
+  (22.0.0 is the mis-numbered old build); Velopack 1.2.161 is current.
 
 ### Decisions log
 

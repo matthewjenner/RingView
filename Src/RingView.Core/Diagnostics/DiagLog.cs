@@ -60,6 +60,12 @@ public sealed class DiagLog(IDiagSink sink, SecretRedactor redactor)
         Emit(lost > 0 ? DiagLevel.Warn : DiagLevel.Info, "Stream",
             F($"camera {cameraId} video: {packets} packets, {lost} lost ({lossPercent:F1}%), {late} late, largest payload {largestPayload} B, {largePackets} full-size"));
 
+    /// <summary>A battery camera's level or report time changed (the cadence Ring updates it at).</summary>
+    public void BatteryReported(long cameraId, int? level, DateTimeOffset? reportedAt) =>
+        Emit(DiagLevel.Info, "Battery", F($"camera {cameraId} battery {(level is { } l ? l + "%" : "unknown")}, reported {(reportedAt is { } at ? at.ToString("u", CultureInfo.InvariantCulture) : "at an unknown time")}"));
+
+    public void CameraRefreshFailed(string message) => Emit(DiagLevel.Warn, "Ring", "camera list refresh failed: " + message);
+
     public void UpdatesDisabled() => Emit(DiagLevel.Info, "Updates", "auto-update disabled (not an installed build)");
 
     public void UpdateFound(string version) => Emit(DiagLevel.Info, "Updates", "update v" + version + " available; downloading");

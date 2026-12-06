@@ -81,6 +81,10 @@ app, `[x]` verified (screenshot, live run, or a golden/unit test as noted).
 - [x] Status: green dot + uptime while live (amber while reconnecting);
       "snapshot . 5m" pill in snapshot mode; "idle"; "offline" (screenshot)
 - [x] Battery % pill on battery cams (screenshot)
+- [x] Beyond Electron: the battery level is refreshed every minute, and the pill
+      turns orange when Ring has had no report from the camera for 30 min and
+      red after 2 h, so an old level never passes as current (TileDisplayTests,
+      ControllerTests, screenshot)
 - [x] Stop (while running), stats (after the first session), solo toggle, gear
 
 ## Tile popovers

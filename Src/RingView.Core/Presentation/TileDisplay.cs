@@ -34,6 +34,18 @@ public enum TileStatus
     Idle,
 }
 
+/// <summary>The battery pill's color: how recently the camera reported its level to Ring.</summary>
+public enum BatteryTone
+{
+    Current,
+
+    /// <summary>Orange: no report for <see cref="TileDisplay.BatteryStaleAfter"/>.</summary>
+    Stale,
+
+    /// <summary>Red: no report for <see cref="TileDisplay.BatteryVeryStaleAfter"/>.</summary>
+    VeryStale,
+}
+
 /// <summary>
 /// Everything a camera tile shows, derived from the camera, its settings, its stream state and
 /// its newest snapshot. The rules are the Electron tile's (CameraTile.tsx), so the two look and
@@ -49,6 +61,7 @@ public sealed record TileDisplay(
     string UptimeText,
     string ModePillText,
     string? BatteryText,
+    BatteryTone BatteryTone,
     string? SnapshotAgeText,
     bool SnapshotRetrying,
     bool ShowStop,
@@ -56,6 +69,12 @@ public sealed record TileDisplay(
 {
     /// <summary>The middle dot the Electron UI used between items, as a char code to keep files ASCII.</summary>
     public static readonly string Dot = ((char)0xB7).ToString();
+
+    /// <summary>A battery level older than this shows orange: the camera has not reported lately.</summary>
+    public static readonly TimeSpan BatteryStaleAfter = TimeSpan.FromMinutes(30);
+
+    /// <summary>Older than this shows red: the level may be from hours (or a day) ago.</summary>
+    public static readonly TimeSpan BatteryVeryStaleAfter = TimeSpan.FromHours(2);
 
     public static TileDisplay From(
         CameraInfo camera,
@@ -107,9 +126,24 @@ public sealed record TileDisplay(
             UptimeText: DisplayFormat.Duration(uptime),
             ModePillText: $"snapshot {Dot} {DisplayFormat.Interval(settings?.SnapshotIntervalMs ?? 300_000)}",
             BatteryText: camera.HasBattery && camera.BatteryLevel is { } level ? level.ToString(CultureInfo.InvariantCulture) + "%" : null,
+            BatteryTone: Tone(camera.BatteryReportedAt, now),
             SnapshotAgeText: age,
             SnapshotRetrying: stage == TileStage.Snapshot && snapshot?.Error is not null,
             ShowStop: running,
             ShowStats: state is { SessionCount: > 0 });
+    }
+
+    /// <summary>
+    /// How much to trust the battery level, by the age of Ring's last report. Unknown report time
+    /// is shown plainly (nothing to judge by); a report time ahead of this clock counts as fresh.
+    /// </summary>
+    private static BatteryTone Tone(DateTimeOffset? reportedAt, DateTimeOffset now)
+    {
+        if (reportedAt is not { } at)
+            return BatteryTone.Current;
+        TimeSpan age = now - at;
+        return age >= BatteryVeryStaleAfter ? BatteryTone.VeryStale
+            : age >= BatteryStaleAfter ? BatteryTone.Stale
+            : BatteryTone.Current;
     }
 }

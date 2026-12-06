@@ -59,7 +59,8 @@ internal static class RingDevices
             hasBattery,
             battery,
             OperatingOnBattery: hasBattery && Text(settings?["power_mode"]) != "wired",
-            IsOffline: Text((data["alerts"] as JsonObject)?["connection"]) == "offline");
+            IsOffline: Text((data["alerts"] as JsonObject)?["connection"]) == "offline",
+            BatteryReportedAt: hasBattery ? ReportedAt((data["health"] as JsonObject)?["last_update_time"]) : null);
         return new RingDevice(
             info,
             kind,
@@ -83,6 +84,18 @@ internal static class RingDevices
             && !Truthy(health["second_battery_percentage"]))
             return null;
         return (int)Math.Round(known.Min());
+    }
+
+    /// <summary>
+    /// health.last_update_time: Unix seconds (milliseconds accepted too) of the camera's last
+    /// report. Matches the health endpoint's updated_at, measured on a live account.
+    /// </summary>
+    private static DateTimeOffset? ReportedAt(JsonNode? node)
+    {
+        if (ParseLevel(node) is not { } value || value <= 0)
+            return null;
+        long whole = (long)value;
+        return whole > 100_000_000_000 ? DateTimeOffset.FromUnixTimeMilliseconds(whole) : DateTimeOffset.FromUnixTimeSeconds(whole);
     }
 
     private static double? ParseLevel(JsonNode? node)

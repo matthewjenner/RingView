@@ -3,6 +3,10 @@ using RingView.Core.Streaming;
 namespace RingView.Core.Ring;
 
 /// <summary>A Ring camera as the wall needs it.</summary>
+/// <param name="BatteryReportedAt">
+/// When the camera last reported its battery to Ring (the device health's last update). Ring
+/// refreshes the level only when the camera checks in, so the level can be hours old.
+/// </param>
 public sealed record CameraInfo(
     long Id,
     string Name,
@@ -10,7 +14,8 @@ public sealed record CameraInfo(
     bool HasBattery,
     int? BatteryLevel,
     bool OperatingOnBattery,
-    bool IsOffline);
+    bool IsOffline,
+    DateTimeOffset? BatteryReportedAt = null);
 
 /// <summary>A Ring call that failed with something Ring (or the transport) said.</summary>
 /// <param name="message">Shown in logs (redacted) and, for sign-in, to the user.</param>

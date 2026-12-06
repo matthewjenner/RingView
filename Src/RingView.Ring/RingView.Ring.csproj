@@ -25,5 +25,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="RingView.Ring.Tests" />
+    <InternalsVisibleTo Include="RingView.Smoke" />
   </ItemGroup>
 </Project>

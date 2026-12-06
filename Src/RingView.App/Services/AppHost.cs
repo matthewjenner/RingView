@@ -89,6 +89,7 @@ public sealed class AppHost : IDisposable
         var loop = new CoreLoop();
         string? devToken = Environment.GetEnvironmentVariable("RING_REFRESH_TOKEN");
         var options = new WallOptions(
+            CameraRefresh: TimeSpan.FromMinutes(1),
             DevRefreshToken: devToken,
             KeepAlive: int.TryParse(Environment.GetEnvironmentVariable("RINGVIEW_KEEPALIVE_MS"), out int ms) && ms > 0 ? TimeSpan.FromMilliseconds(ms) : null);
         WallController controller = null!;

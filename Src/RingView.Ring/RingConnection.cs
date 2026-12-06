@@ -50,6 +50,10 @@ public sealed class RingConnection : IRingConnection
 
     public ILiveSessionOpener LiveSessions(long cameraId) => new Opener(this, cameraId);
 
+    /// <summary>A raw clients_api GET (diagnostics only: Tools/RingView.Smoke's probes).</summary>
+    internal Task<System.Text.Json.Nodes.JsonObject> GetClientsApiAsync(string path, CancellationToken cancellationToken) =>
+        _rest.GetJsonAsync(RingEndpoints.ClientsApi + path, cancellationToken);
+
     public void Disconnect()
     {
         _disconnect.Cancel();

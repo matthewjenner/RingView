@@ -75,7 +75,8 @@ Tests/RingView.App.Tests/  Headless UI tests: the real views, simulated input, d
 Tests/Golden/              JSON fixtures recorded from the Electron app; frozen, replayed by C#.
 Scripts/                   run, pack, bump-version, gen-icons.
 Directory.Build.props      Version + shared Windows TFM.
-Directory.Packages.props   Central package versions (check nuget.org before adding/bumping).
+Directory.Packages.props   Central package versions (check nuget.org before adding/bumping;
+                           .NET stays on LTS: Microsoft.*/System.* packages track 10.x).
 ```
 
 ## Conventions
@@ -150,6 +151,13 @@ Directory.Packages.props   Central package versions (check nuget.org before addi
   auto-revert timer only for a camera in Snapshot mode; a Live-mode camera stays
   live (arming it for Live cameras was an Electron bug that killed them ~5 min
   after any manual restart). The goldens pin this.
+- **Battery levels are as old as the camera's last report.** Ring updates
+  `battery_life` only when the camera checks in (measured: minutes to tens of
+  minutes apart, and live view did not prompt one). The app reloads the camera
+  list every minute (`WallOptions.CameraRefresh`; a cloud read that never wakes
+  the camera) and colors the pill by `health.last_update_time`: orange after 30
+  min, red after 2 h. `dotnet run --project Tools/RingView.Smoke -- battery-watch
+30` logs Ring's report times.
 - **Battery snapshots**: Ring serves a cached frame for up to ~10 min on battery
   cameras, so the image refreshes slower than the loop interval (by design, to
   save battery). A failed snapshot keeps the last good frame, and

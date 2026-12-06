@@ -84,13 +84,63 @@ public sealed class ControllerTests
         stream.State.SessionCount.Should().Be(0);
     }
 
-    private static WallController New(Timeline timeline, Ring ring, Vault vault, SignIn signIn, SecretRedactor redactor) =>
-        new(ring, signIn, vault, new SettingsFile(), timeline.Time, new DiagLog(new Sink(), redactor));
+    [Fact]
+    public void TheCameraListIsReloadedSoBatteryLevelsStayCurrent()
+    {
+        using var timeline = new Timeline();
+        DateTimeOffset reported = Timeline.Base.AddMinutes(-5);
+        var ring = new Ring { Cameras = [new CameraInfo(7, "Yard", "battery", true, 98, true, false, reported)] };
+        var controller = New(timeline, ring, new Vault("stored-token-value"), new SignIn(), new SecretRedactor(),
+            new WallOptions(CameraRefresh: TimeSpan.FromMinutes(1)));
+        var changes = new List<IReadOnlyList<CameraInfo>>();
+        controller.CamerasChanged += c => changes.Add(c);
+
+        timeline.Fire(controller.InitAsync);
+        timeline.AdvanceTo(1_000);
+        int loadsAfterConnect = ring.CameraLoads;
+        int changesAfterConnect = changes.Count;
+
+        timeline.AdvanceTo(61_000);
+        ring.CameraLoads.Should().Be(loadsAfterConnect + 1, "one reload a minute");
+        changes.Should().HaveCount(changesAfterConnect, "nothing changed, so the wall is not redrawn");
+
+        ring.Cameras = [new CameraInfo(7, "Yard", "battery", true, 97, true, false, reported.AddMinutes(30))];
+        timeline.AdvanceTo(121_000);
+        controller.Cameras.Single().BatteryLevel.Should().Be(97);
+        changes.Last().Single().BatteryReportedAt.Should().Be(reported.AddMinutes(30));
+
+        timeline.Fire(controller.SignOutAsync);
+        timeline.AdvanceTo(130_000);
+        int loadsAtSignOut = ring.CameraLoads;
+        timeline.AdvanceTo(400_000);
+        ring.CameraLoads.Should().Be(loadsAtSignOut, "signed out: no more polling");
+    }
+
+    [Fact]
+    public void WithoutTheOptionTheCameraListLoadsOncePerConnection()
+    {
+        using var timeline = new Timeline();
+        var ring = new Ring();
+        var controller = New(timeline, ring, new Vault("stored-token-value"), new SignIn(), new SecretRedactor());
+
+        timeline.Fire(controller.InitAsync);
+        timeline.AdvanceTo(1_000);
+        int loads = ring.CameraLoads;
+        timeline.AdvanceTo(600_000);
+        ring.CameraLoads.Should().Be(loads, "the Electron replays' behavior: no polling");
+    }
+
+    private static WallController New(Timeline timeline, Ring ring, Vault vault, SignIn signIn, SecretRedactor redactor, WallOptions? options = null) =>
+        new(ring, signIn, vault, new SettingsFile(), timeline.Time, new DiagLog(new Sink(), redactor), options);
 
     private sealed class Ring(int wiredCameras = 1) : IRingConnector
     {
         public Connection? Connection { get; private set; }
         public int Opens { get; set; }
+        public int CameraLoads { get; set; }
+
+        /// <summary>When set, what Ring reports as the camera list (else wired cameras).</summary>
+        public List<CameraInfo>? Cameras { get; set; }
 
         public IRingConnection Connect(string refreshToken) => Connection = new Connection(this, wiredCameras);
     }
@@ -103,9 +153,12 @@ public sealed class ControllerTests
 
         public void Rotate(string token) => TokenRotated?.Invoke(token);
 
-        public Task<IReadOnlyList<CameraInfo>> GetCamerasAsync(bool refresh, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<CameraInfo>>([.. Enumerable.Range(1, wiredCameras)
+        public Task<IReadOnlyList<CameraInfo>> GetCamerasAsync(bool refresh, CancellationToken cancellationToken)
+        {
+            ring.CameraLoads++;
+            return Task.FromResult<IReadOnlyList<CameraInfo>>(ring.Cameras is { } cameras ? [.. cameras] : [.. Enumerable.Range(1, wiredCameras)
                 .Select(i => new CameraInfo(i, $"Camera {i}", "model", false, null, false, false))]);
+        }
 
         public ILiveSessionOpener LiveSessions(long cameraId) => this;
 

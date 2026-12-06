@@ -106,4 +106,17 @@ public sealed class DevicesAndSnapshotsTests
             (time.GetUtcNow().ToUnixTimeMilliseconds() - ageMs).ToString(System.Globalization.CultureInfo.InvariantCulture));
         return response;
     }
+
+    [Fact]
+    public void ABatteryCameraCarriesItsLastReportTime()
+    {
+        // health.last_update_time is Unix seconds; it matched the health endpoint's updated_at live.
+        RingDevice device = RingDevices.ParseDevice(JsonNode.Parse(
+            """{"id":7,"description":"Yard","battery_life":98,"alerts":{"connection":"online"},"health":{"battery_percentage":98,"battery_present":true,"last_update_time":1796573180},"settings":{"power_mode":"battery"}}""")!.AsObject());
+
+        device.Info.BatteryLevel.Should().Be(98);
+        device.Info.BatteryReportedAt.Should().Be(new DateTimeOffset(2026, 12, 6, 16, 6, 20, TimeSpan.Zero));
+        Wired().Info.BatteryReportedAt.Should().BeNull("a wired camera has no battery report");
+        Battery().Info.BatteryReportedAt.Should().BeNull("no report time in the data");
+    }
 }

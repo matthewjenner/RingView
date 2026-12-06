@@ -87,6 +87,8 @@ public sealed partial class TileViewModel : ObservableObject
     public string ModePillText => Display?.ModePillText ?? "";
     public string? BatteryText => Display?.BatteryText;
     public bool HasBatteryText => BatteryText is not null;
+    public bool BatteryStale => Display?.BatteryTone == BatteryTone.Stale;
+    public bool BatteryVeryStale => Display?.BatteryTone == BatteryTone.VeryStale;
     public bool ShowStop => Display?.ShowStop == true;
     public bool ShowStats => Display?.ShowStats == true;
     public bool IsSnapshotMode => Display?.Mode == CameraMode.Snapshot;
@@ -243,7 +245,7 @@ public sealed partial class TileViewModel : ObservableObject
         nameof(IsOffline), nameof(IsVideo), nameof(IsConnecting), nameof(IsSnapshot), nameof(IsFetching),
         nameof(IsSnapshotFailed), nameof(IsStreamError), nameof(IsIdle), nameof(ShowReconnecting), nameof(ShowGoLiveBadge),
         nameof(SnapshotAgeText), nameof(SnapshotRetrying), nameof(StatusOffline), nameof(StatusLive), nameof(StatusSnapshot),
-        nameof(StatusIdle), nameof(DotAmber), nameof(UptimeText), nameof(ModePillText), nameof(BatteryText), nameof(HasBatteryText),
+        nameof(StatusIdle), nameof(DotAmber), nameof(UptimeText), nameof(ModePillText), nameof(BatteryText), nameof(HasBatteryText), nameof(BatteryStale), nameof(BatteryVeryStale),
         nameof(ShowStop), nameof(ShowStats), nameof(IsSnapshotMode), nameof(StatsUptime), nameof(StatsData), nameof(StatsSessions),
         nameof(StatsRestarts), nameof(StatsUnexpected), nameof(DecoderText),
     ];

@@ -15,7 +15,8 @@ internal sealed class DemoRing(ILiveMediaRouter media, byte[] snapshotImage) : I
     [
         new(101, "Front", "stickup_cam", false, null, false, false),
         new(102, "Backyard", "floodlight", false, null, false, false),
-        new(103, "Side", "stickup_cam_battery", true, 87, true, false),
+        // Last reported 40 minutes ago, so the demo shows the orange (stale) battery level.
+        new(103, "Side", "stickup_cam_battery", true, 87, true, false, DateTimeOffset.UtcNow.AddMinutes(-40)),
         new(104, "Porch", "doorbell", false, null, false, true),
         new(105, "Garage", "stickup_cam", false, null, false, false),
         new(106, "Old camera", "stickup_cam", false, null, false, false),

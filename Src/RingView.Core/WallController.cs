@@ -27,7 +27,11 @@ public sealed record AuthState(
 /// <summary>Options for <see cref="WallController"/>.</summary>
 /// <param name="DevRefreshToken">The RING_REFRESH_TOKEN dev override, used only when no token is stored.</param>
 /// <param name="KeepAlive">The RINGVIEW_KEEPALIVE_MS dev override; null = 8.5 minutes.</param>
-public sealed record WallOptions(string? DevRefreshToken = null, TimeSpan? KeepAlive = null);
+/// <param name="CameraRefresh">
+/// How often to reload the camera list from Ring while connected, so battery levels and online
+/// state stay current. Null (the Electron replays' behavior) loads it once per connection.
+/// </param>
+public sealed record WallOptions(string? DevRefreshToken = null, TimeSpan? KeepAlive = null, TimeSpan? CameraRefresh = null);
 
 /// <summary>
 /// The app's orchestrator (the Electron app's AppController): the sign-in state machine, each
@@ -54,6 +58,8 @@ public sealed class WallController : IDisposable
     private readonly Dictionary<long, (ITimer Timer, int AutoStopMs)> _goLiveTimers = [];
     private readonly List<ITimer> _pendingStarts = [];
     private SnapshotLoop? _snapshots;
+    private ITimer? _cameraRefresh;
+    private bool _refreshing;
     private IRingConnection? _ring;
     private IReadOnlyList<CameraInfo>? _cameras;
     private bool _authInvalidReported;
@@ -312,6 +318,7 @@ public sealed class WallController : IDisposable
         {
             _cameras = await ring.GetCamerasAsync(refresh: true, CancellationToken.None);
             _log.Connected(_cameras.Count);
+            StartCameraRefresh();
         }
         catch (Exception ex)
         {
@@ -399,10 +406,59 @@ public sealed class WallController : IDisposable
 
     private void DisconnectRing()
     {
+        _cameraRefresh?.Dispose();
+        _cameraRefresh = null;
         _ring?.Disconnect();
         _ring = null;
         _cameras = null;
         CamerasChanged?.Invoke([]);
+    }
+
+    private void StartCameraRefresh()
+    {
+        if (_options.CameraRefresh is not { } every || _cameraRefresh is not null)
+            return;
+        SynchronizationContext? loop = SynchronizationContext.Current;
+        _cameraRefresh = _time.CreateTimer(_ => Post(loop, () => _ = RefreshCamerasAsync()), null, every, every);
+    }
+
+    /// <summary>
+    /// Reloads the camera list (battery level and report time, online state). Ring serves these
+    /// from its cloud, so this never wakes a battery camera. A failure keeps the last list; only a
+    /// rejected token is acted on (re-auth), so a network blip does not raise a banner every minute.
+    /// </summary>
+    private async Task RefreshCamerasAsync()
+    {
+        if (_ring is not { } ring || _refreshing)
+            return;
+        _refreshing = true;
+        try
+        {
+            IReadOnlyList<CameraInfo> fresh = await ring.GetCamerasAsync(refresh: true, CancellationToken.None);
+            if (!ReferenceEquals(ring, _ring))
+                return; // signed out or reconnected meanwhile
+            IReadOnlyList<CameraInfo> previous = _cameras ?? [];
+            foreach (CameraInfo camera in fresh.Where(c => c.HasBattery))
+            {
+                CameraInfo? before = previous.FirstOrDefault(p => p.Id == camera.Id);
+                if (before is null || before.BatteryReportedAt != camera.BatteryReportedAt || before.BatteryLevel != camera.BatteryLevel)
+                    _log.BatteryReported(camera.Id, camera.BatteryLevel, camera.BatteryReportedAt);
+            }
+            if (!fresh.SequenceEqual(previous))
+            {
+                _cameras = fresh;
+                CamerasChanged?.Invoke(fresh);
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.CameraRefreshFailed(ex.Message);
+            ReportError(ex);
+        }
+        finally
+        {
+            _refreshing = false;
+        }
     }
 
     private async Task<IReadOnlyList<CameraInfo>> CamerasAsync()

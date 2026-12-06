@@ -311,6 +311,19 @@
         <Style Selector="Border.battery TextBlock">
             <Setter Property="FontSize" Value="11" />
         </Style>
+        <!-- Battery level not reported lately (TileDisplay.BatteryTone): orange, then red. -->
+        <Style Selector="Border.battery.stale">
+            <Setter Property="BorderBrush" Value="{StaticResource RvWarn}" />
+        </Style>
+        <Style Selector="Border.battery.stale TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource RvWarn}" />
+        </Style>
+        <Style Selector="Border.battery.verystale">
+            <Setter Property="BorderBrush" Value="#EF4444" />
+        </Style>
+        <Style Selector="Border.battery.verystale TextBlock">
+            <Setter Property="Foreground" Value="#EF4444" />
+        </Style>
 
         <!--
           The stage is always black, so its placeholder text is always light, whatever the theme.
