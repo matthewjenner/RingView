@@ -464,6 +464,15 @@ RingView`. Push-notification registration is not ported (unused).
   - Demo: `DemoRing.SimulateDamage` drives the stage for screenshots and the UI
     test.
 
+### .NET runtime patch (0.2.4)
+
+- **2026-12-06 - SDK 10.0.404 (runtime 10.0.15).** `global.json` pins the SDK,
+  and the self-contained release bundles that SDK's runtime, so a runtime
+  security patch reaches users only through a pin bump and a release. 0.2.3 was
+  built on 10.0.403 (runtime 10.0.14); 10.0.15 fixes 16 CVEs. Verified: a
+  publish with the new pin carries System.Private.CoreLib 10.0.15. Stay on the
+  LTS line (10.0.x) and move the pin with each servicing release.
+
 ### Decisions log
 
 - **2026-11-10** - Ship v0.2.0 before removing the Electron sources: the

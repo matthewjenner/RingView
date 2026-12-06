@@ -194,4 +194,8 @@ for docs, tests, CI or refactors.
 - **Verify a packaging change before it ships**: `./Scripts/pack.sh` builds the
   same installer into `artifacts/`; `artifacts/publish/RingView.exe --demo`
   runs it uninstalled.
+- **The release bundles the runtime of the SDK in `global.json`** (self-contained).
+  A .NET 10 servicing release (often security fixes) reaches users only when the
+  pin moves to its SDK and a version ships: check
+  `dotnet --list-sdks` and the 10.0 release notes when bumping.
 - Builds are unsigned (personal use), so SmartScreen may prompt on install.

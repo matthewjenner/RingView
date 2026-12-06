@@ -5,7 +5,7 @@
     to this repo's GitHub releases when no release for it exists yet.
   -->
   <PropertyGroup>
-    <VersionPrefix>0.2.3</VersionPrefix>
+    <VersionPrefix>0.2.4</VersionPrefix>
     <!--
       Stops the .NET SDK appending "+<git-commit-hash>" to AssemblyInformationalVersion, so the
       About box and the update check see a clean "1.2.3".
