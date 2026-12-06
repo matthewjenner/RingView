@@ -335,6 +335,13 @@
         <Style Selector="Grid.stage TextBlock.icon, Grid.stage TextBlock.dim">
             <Setter Property="Foreground" Value="#9AA4B1" />
         </Style>
+        <!-- Video lost in transit (TileStage.VideoDamaged): a red warning in place of the picture. -->
+        <Style Selector="Grid.stage StackPanel.damaged TextBlock">
+            <Setter Property="Foreground" Value="#FCA5A5" />
+        </Style>
+        <Style Selector="Grid.stage StackPanel.damaged TextBlock.icon">
+            <Setter Property="Foreground" Value="#EF4444" />
+        </Style>
 
         <!-- Overlays on the stage appear on hover (the Electron "Go Live" button). -->
         <Style Selector="Grid.stage Button.hover-only">

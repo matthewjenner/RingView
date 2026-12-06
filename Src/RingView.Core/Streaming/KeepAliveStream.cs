@@ -12,7 +12,8 @@ public sealed record KeepAliveState(
     int UnexpectedEnds,
     long BytesStreamed,
     string? Error,
-    bool SurvivedPastTenMinutes);
+    bool SurvivedPastTenMinutes,
+    bool VideoDamaged = false);
 
 /// <summary>
 /// Keeps one camera's Live View on past Ring's ~10-minute server cutoff: replaces the session on
@@ -51,6 +52,7 @@ public sealed class KeepAliveStream : ILiveSessionSink
     private int _unexpectedEnds;
     private long _bytesStreamed;
     private string? _lastError;
+    private bool _videoDamaged;
 
     public KeepAliveStream(long cameraId, ILiveSessionOpener opener, TimeProvider time, TimeSpan? keepAlive = null)
     {
@@ -81,7 +83,7 @@ public sealed class KeepAliveStream : ILiveSessionSink
             TimeSpan elapsed = _startedAt is { } started ? now - started : TimeSpan.Zero;
             return new KeepAliveState(CameraId, _running, _connecting, _startedAt, _currentSessionStartedAt,
                 _sessionCount, _scheduledRestarts, _unexpectedEnds, _bytesStreamed, _lastError,
-                _running && elapsed >= TenMinutes && _bytesStreamed > 0);
+                _running && elapsed >= TenMinutes && _bytesStreamed > 0, _videoDamaged);
         }
     }
 
@@ -110,6 +112,7 @@ public sealed class KeepAliveStream : ILiveSessionSink
         _expectingEnd = true;
         StopSession();
         _currentSessionStartedAt = null;
+        _videoDamaged = false;
         StatusChanged?.Invoke();
     }
 
@@ -121,6 +124,14 @@ public sealed class KeepAliveStream : ILiveSessionSink
             _connecting = false;
             StatusChanged?.Invoke();
         }
+    }
+
+    void ILiveSessionSink.OnVideoDamaged(bool damaged)
+    {
+        if (_videoDamaged == damaged || _session is null)
+            return;
+        _videoDamaged = damaged;
+        StatusChanged?.Invoke();
     }
 
     private async Task OpenSessionAsync()
@@ -136,6 +147,7 @@ public sealed class KeepAliveStream : ILiveSessionSink
                 return;
             }
             _session = session;
+            _videoDamaged = false; // each session starts with a fresh keyframe
             _sessionCount++;
             _currentSessionStartedAt = _time.GetUtcNow();
             _lastError = null;
@@ -163,6 +175,7 @@ public sealed class KeepAliveStream : ILiveSessionSink
         if (!ReferenceEquals(_session, ended))
             return; // a stale end from a replaced session
         _session = null;
+        _videoDamaged = false;
         ClearKeepAlive();
         if (_expectingEnd || !_running)
             return;

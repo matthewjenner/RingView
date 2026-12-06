@@ -142,6 +142,14 @@ Directory.Packages.props   Central package versions (check nuget.org before addi
   video packets (~1388-byte payloads), which smeared the picture. Each session's
   end logs its video receive stats (packets, lost, late, largest payload,
   full-size count); loss with no full-size packets means a path MTU problem.
+- **A damaged picture is never shown.** `H264FrameAssembler` (not SIPSorcery's
+  frame assembly) passes on only complete frames: from the first frame with a
+  missing packet, nothing is decoded until a complete keyframe, a keyframe is
+  requested at once, and the tile shows the red "Video lost in transit" stage
+  (`TileStage.VideoDamaged`), never a stale or smeared picture. Each new session
+  starts clean. Prove it live: the smoke tool over a lossy path (a VPN without
+  the bypass) must report DAMAGED and decode 0 frames; on a clean path it must
+  withhold 0.
 - **Video behind means skip to a keyframe** (`VideoPipeline.Push`); never drop
   single H.264 pictures, which smears the image.
 - **Keep ring-client-api's error texts** where `RingErrorClassifier` matches on

@@ -130,6 +130,48 @@ public sealed class ControllerTests
         ring.CameraLoads.Should().Be(loads, "the Electron replays' behavior: no polling");
     }
 
+    [Fact]
+    public void DamagedVideoIsReportedAndANewSessionStartsClean()
+    {
+        using var timeline = new Timeline();
+        var opener = new SinkOpener();
+        var stream = new KeepAliveStream(1, opener, timeline.Time, keepAlive: TimeSpan.FromSeconds(30));
+        int changes = 0;
+        stream.StatusChanged += () => changes++;
+
+        timeline.Fire(stream.StartAsync);
+        timeline.AdvanceTo(100);
+        opener.Sink!.OnMedia(1000);
+        opener.Sink.OnVideoDamaged(true);
+        stream.State.VideoDamaged.Should().BeTrue();
+
+        int before = changes;
+        opener.Sink.OnVideoDamaged(true);
+        changes.Should().Be(before, "no change, no event");
+
+        opener.Sink.OnVideoDamaged(false);
+        stream.State.VideoDamaged.Should().BeFalse("a clean keyframe arrived");
+
+        opener.Sink.OnVideoDamaged(true);
+        timeline.AdvanceTo(31_000); // the keep-alive swap replaces the session
+        stream.State.SessionCount.Should().Be(2);
+        stream.State.VideoDamaged.Should().BeFalse("each session starts with a fresh keyframe");
+
+        stream.Stop();
+        stream.State.VideoDamaged.Should().BeFalse();
+    }
+
+    private sealed class SinkOpener : ILiveSessionOpener
+    {
+        public ILiveSessionSink? Sink { get; private set; }
+
+        public Task<ILiveSession> OpenAsync(ILiveSessionSink sink, CancellationToken cancellationToken)
+        {
+            Sink = sink;
+            return Task.FromResult<ILiveSession>(new Session());
+        }
+    }
+
     private static WallController New(Timeline timeline, Ring ring, Vault vault, SignIn signIn, SecretRedactor redactor, WallOptions? options = null) =>
         new(ring, signIn, vault, new SettingsFile(), timeline.Time, new DiagLog(new Sink(), redactor), options);
 

@@ -72,6 +72,7 @@ public sealed partial class TileViewModel : ObservableObject
     public bool IsSnapshotFailed => Display?.Stage == TileStage.SnapshotFailed;
     public bool IsStreamError => Display?.Stage == TileStage.StreamError;
     public bool IsIdle => Display?.Stage == TileStage.Idle;
+    public bool IsVideoDamaged => Display?.Stage == TileStage.VideoDamaged;
     public bool ShowReconnecting => Display?.ShowReconnecting == true;
     public bool ShowGoLiveBadge => IsVideo && Display?.IsGoLive == true;
     public string? SnapshotAgeText => Display?.SnapshotAgeText;
@@ -243,7 +244,7 @@ public sealed partial class TileViewModel : ObservableObject
     private static readonly string[] DisplayProperties =
     [
         nameof(IsOffline), nameof(IsVideo), nameof(IsConnecting), nameof(IsSnapshot), nameof(IsFetching),
-        nameof(IsSnapshotFailed), nameof(IsStreamError), nameof(IsIdle), nameof(ShowReconnecting), nameof(ShowGoLiveBadge),
+        nameof(IsSnapshotFailed), nameof(IsStreamError), nameof(IsIdle), nameof(IsVideoDamaged), nameof(ShowReconnecting), nameof(ShowGoLiveBadge),
         nameof(SnapshotAgeText), nameof(SnapshotRetrying), nameof(StatusOffline), nameof(StatusLive), nameof(StatusSnapshot),
         nameof(StatusIdle), nameof(DotAmber), nameof(UptimeText), nameof(ModePillText), nameof(BatteryText), nameof(HasBatteryText), nameof(BatteryStale), nameof(BatteryVeryStale),
         nameof(ShowStop), nameof(ShowStats), nameof(IsSnapshotMode), nameof(StatsUptime), nameof(StatsData), nameof(StatsSessions),

@@ -8,12 +8,16 @@ namespace RingView.Ring.Live;
 /// <summary>
 /// The WebRTC peer for a Ring live view on SIPSorcery, configured like ring-client-api's werift
 /// peer: Opus (or PCMU) audio send/receive, H.264 video receive-only, Ring's STUN servers, and a
-/// keyframe request (PLI) every 4 s once video flows. Proven against Ring in
-/// Spikes/RingView.Spike (bundled offer accepted; see Docs/workplan.md, spike results).
+/// keyframe request (PLI) every 4 s once video flows. Video packets go through our own
+/// <see cref="H264FrameAssembler"/>, not SIPSorcery's, so a frame with missing packets is never
+/// decoded: the damage is reported and a keyframe requested at once (Docs/workplan.md, 0.2.3).
 /// </summary>
 internal sealed class SipSorceryPeer : IRingPeer
 {
     public static readonly TimeSpan KeyFrameInterval = TimeSpan.FromSeconds(4);
+
+    /// <summary>The fastest the peer re-asks for a keyframe while the picture is damaged.</summary>
+    public static readonly TimeSpan KeyFrameRetry = TimeSpan.FromMilliseconds(500);
 
     private static readonly string[] IceServers =
     [
@@ -30,6 +34,8 @@ internal sealed class SipSorceryPeer : IRingPeer
     private readonly RTCPeerConnection _pc;
     private readonly TimeProvider _time;
     private readonly RtpVideoStats _videoStats = new();
+    private readonly H264FrameAssembler _assembler = new();
+    private long _lastKeyFrameRequest = long.MinValue;
     private ITimer? _keyFrames;
     private int _disposed;
 
@@ -76,17 +82,21 @@ internal sealed class SipSorceryPeer : IRingPeer
                 _videoStats.Record(packet.Header.SequenceNumber, packet.Payload.Length);
                 if (_keyFrames is null)
                     StartKeyFrameRequests();
+                _assembler.Push(packet.Header.SequenceNumber, packet.Header.Timestamp, packet.Header.MarkerBit == 1, packet.Payload);
             }
         };
-        _pc.OnVideoFrameReceived += (IPEndPoint _, uint timestamp, byte[] frame, VideoFormat _) => VideoFrame?.Invoke(frame, timestamp);
+        _assembler.Frame += (frame, timestamp) => VideoFrame?.Invoke(frame, timestamp);
+        _assembler.DamagedChanged += damaged => VideoDamaged?.Invoke(damaged);
+        _assembler.KeyFrameNeeded += RequestKeyFrameSoon;
     }
 
     public event Action<string, int>? LocalCandidate;
     public event Action<PeerState>? StateChanged;
     public event Action<byte[], uint>? VideoFrame;
+    public event Action<bool>? VideoDamaged;
     public event Action<byte[], uint, AudioCodec>? AudioPayload;
 
-    public RtpVideoStatsSnapshot VideoStats => _videoStats.Snapshot();
+    public RtpVideoStatsSnapshot VideoStats => _videoStats.Snapshot() with { FramesWithheld = _assembler.FramesWithheld };
 
     public async Task<string> CreateOfferAsync()
     {
@@ -110,6 +120,16 @@ internal sealed class SipSorceryPeer : IRingPeer
             RequestKeyFrame();
             _keyFrames = _time.CreateTimer(_ => RequestKeyFrame(), null, KeyFrameInterval, KeyFrameInterval);
         }
+    }
+
+    /// <summary>A frame was lost: ask now, but not more than every <see cref="KeyFrameRetry"/>.</summary>
+    private void RequestKeyFrameSoon()
+    {
+        long now = _time.GetTimestamp();
+        if (_lastKeyFrameRequest != long.MinValue && _time.GetElapsedTime(_lastKeyFrameRequest, now) < KeyFrameRetry)
+            return;
+        _lastKeyFrameRequest = now;
+        RequestKeyFrame();
     }
 
     private void RequestKeyFrame()

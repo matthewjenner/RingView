@@ -56,9 +56,10 @@ public sealed class DiagLog(IDiagSink sink, SecretRedactor redactor)
     public void SettingsWriteFailed(Exception error) => Emit(DiagLevel.Error, "Settings", "failed to persist settings: " + error.Message);
 
     /// <summary>How one live session's video arrived (logged as the session ends).</summary>
-    public void LiveVideoReceived(long cameraId, long packets, long lost, double lossPercent, long late, int largestPayload, long largePackets) =>
+    public void LiveVideoReceived(long cameraId, long packets, long lost, double lossPercent, long late, int largestPayload, long largePackets,
+        long framesWithheld) =>
         Emit(lost > 0 ? DiagLevel.Warn : DiagLevel.Info, "Stream",
-            F($"camera {cameraId} video: {packets} packets, {lost} lost ({lossPercent:F1}%), {late} late, largest payload {largestPayload} B, {largePackets} full-size"));
+            F($"camera {cameraId} video: {packets} packets, {lost} lost ({lossPercent:F1}%), {late} late, largest payload {largestPayload} B, {largePackets} full-size, {framesWithheld} damaged frames withheld"));
 
     /// <summary>A battery camera's level or report time changed (the cadence Ring updates it at).</summary>
     public void BatteryReported(long cameraId, int? level, DateTimeOffset? reportedAt) =>

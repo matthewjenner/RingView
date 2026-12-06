@@ -21,6 +21,11 @@ public enum TileStage
     SnapshotFailed,
     StreamError,
     Idle,
+    /// <summary>
+    /// Live, but frames were lost: the picture is withheld (never a stale or broken one) until a
+    /// clean keyframe arrives.
+    /// </summary>
+    VideoDamaged,
 }
 
 /// <summary>The tile bar's status area.</summary>
@@ -93,6 +98,8 @@ public sealed record TileDisplay(
         TileStage stage;
         if (camera.IsOffline)
             stage = TileStage.Offline;
+        else if (running && state?.VideoDamaged == true)
+            stage = TileStage.VideoDamaged;
         else if (running)
             stage = TileStage.Video;
         else if (connecting)
@@ -122,7 +129,7 @@ public sealed record TileDisplay(
             mode,
             isGoLive,
             ShowReconnecting: stage == TileStage.Video && connecting,
-            StatusDotAmber: connecting,
+            StatusDotAmber: connecting || stage == TileStage.VideoDamaged,
             UptimeText: DisplayFormat.Duration(uptime),
             ModePillText: $"snapshot {Dot} {DisplayFormat.Interval(settings?.SnapshotIntervalMs ?? 300_000)}",
             BatteryText: camera.HasBattery && camera.BatteryLevel is { } level ? level.ToString(CultureInfo.InvariantCulture) + "%" : null,

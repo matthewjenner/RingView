@@ -62,6 +62,9 @@ public sealed class AppHost : IDisposable
     public MediaRouter Media { get; }
     public DiagLog Log { get; }
     public bool IsDemo { get; }
+
+    /// <summary>The synthetic cameras, in demo mode (screenshots and UI tests drive them).</summary>
+    internal DemoRing? Demo { get; private init; }
     public string? LogFile { get; }
 
     public event Action<AuthState>? AuthChanged;
@@ -97,7 +100,7 @@ public sealed class AppHost : IDisposable
         var updater = new VelopackUpdater();
         loop.Send(_ => controller = new WallController(
             new RingConnector(http, media, TimeProvider.System, (id, v) =>
-                log.LiveVideoReceived(id, v.Packets, v.Lost, v.LossPercent, v.Late, v.LargestPayload, v.LargePackets)),
+                log.LiveVideoReceived(id, v.Packets, v.Lost, v.LossPercent, v.Late, v.LargestPayload, v.LargePackets, v.FramesWithheld)),
             new RingSignIn(http, redactor),
             vault,
             new JsonSettingsFile(paths.Settings),
@@ -137,7 +140,7 @@ public sealed class AppHost : IDisposable
             log,
             new WallOptions(KeepAlive: TimeSpan.FromSeconds(40))), null);
         loop.Send(_ => updates = new UpdateService(new NotInstalled(), TimeProvider.System, log), null);
-        return new AppHost(loop, controller, updates, media, log, demo: true, null, [demo]);
+        return new AppHost(loop, controller, updates, media, log, demo: true, null, [demo]) { Demo = demo };
     }
 
     public Task StartAsync()

@@ -157,6 +157,12 @@ public sealed class LiveCallTests
 
         public RtpVideoStatsSnapshot VideoStats => default;
 
+        public event Action<bool>? VideoDamaged
+        {
+            add { }
+            remove { }
+        }
+
         public event Action<string, int>? LocalCandidate;
         public event Action<PeerState>? StateChanged;
         public event Action<byte[], uint>? VideoFrame

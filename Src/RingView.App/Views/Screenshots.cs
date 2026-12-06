@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using RingView.App.Services;
 using RingView.App.ViewModels;
 using RingView.Core.Settings;
 using RingView.Core.Updates;
@@ -14,7 +15,7 @@ namespace RingView.App.Views;
 /// </summary>
 internal static class Screenshots
 {
-    public static async Task RunAsync(Window window, MainWindowViewModel vm, string folder, Action quit)
+    public static async Task RunAsync(Window window, MainWindowViewModel vm, AppHost host, string folder, Action quit)
     {
         Directory.CreateDirectory(folder);
         try
@@ -35,6 +36,10 @@ internal static class Screenshots
             Save(window, folder, "wall-dark");
 
             WallViewModel wall = vm.Wall!;
+            host.Demo?.SimulateDamage(101, true); // "Front": video lost in transit
+            await Task.Delay(800);
+            Save(window, folder, "wall-damaged");
+            host.Demo?.SimulateDamage(101, false);
             wall.ShowUpdate(new UpdateState(UpdateStatus.Downloaded, "0.2.1"));
             await Task.Delay(300);
             Save(window, folder, "wall-update");

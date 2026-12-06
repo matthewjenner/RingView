@@ -417,9 +417,8 @@ RingView`. Push-notification registration is not ported (unused).
     returned in every session opened while the VPN was up.
   - Fix for users: IPv4 sockets in the app (0.2.1), plus the VPN's per-app
     bypass for RingView. Everything else stays in the tunnel.
-- **Still to do:** a damaged stream must not show a damaged or stale picture. Detect
-  frames assembled with missing packets, stop decoding until a complete
-  keyframe, request one at once, and show a red error on the tile meanwhile.
+- Done in 0.2.3: a damaged stream shows a red error, never a damaged or stale
+  picture (below).
 
 ### Battery freshness and package refresh (0.2.2)
 
@@ -442,6 +441,28 @@ RingView`. Push-notification registration is not ported (unused).
   before release. Avalonia 12.2.1, Concentus 2.2.3, xunit.v3 4.0.4,
   ProtectedData 10.0.15, TimeProvider.Testing 10.11.1. NAudio stays 3.3.0
   (22.0.0 is the mis-numbered old build); Velopack 1.2.161 is current.
+
+### Damaged video shows an error, not a picture (0.2.3)
+
+- **2026-12-06 - A lossy path no longer smears the picture.** SIPSorcery's frame
+  assembly passed incomplete frames to the decoder, and every picture after a
+  loss built on the damage. RingView now assembles H.264 itself
+  (`H264FrameAssembler`, RFC 6184 single NAL / STAP-A / FU-A): a frame is passed
+  on only if every packet from the previous frame's end to its marker arrived
+  and its fragments join up (a marker that overtakes earlier packets waits for
+  them). From the first incomplete frame, nothing is decoded until a complete
+  keyframe; a keyframe is requested at once (at most every 0.5 s, plus the
+  usual 4 s PLI). The session reports the damage (`ILiveSessionSink.
+  OnVideoDamaged`), and the tile shows a red "Video lost in transit" stage with
+  no picture: the owner's rule is an error, never a stale or broken image.
+  - Live over the VPN without the bypass (48% loss, nothing above 1300 bytes):
+    every camera DAMAGED throughout, ~1400 frames withheld per minute, 0 decoded,
+    sessions and audio unaffected. No complete keyframe can cross that tunnel.
+  - Live on a clean path: 0 frames withheld, every frame decoded in hardware.
+    The decoder's one-off catch-up drop at session start is gone too: frames are
+    passed on from the first keyframe.
+  - Demo: `DemoRing.SimulateDamage` drives the stage for screenshots and the UI
+    test.
 
 ### Decisions log
 

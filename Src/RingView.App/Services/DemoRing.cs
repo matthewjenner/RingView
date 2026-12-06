@@ -29,6 +29,27 @@ internal sealed class DemoRing(ILiveMediaRouter media, byte[] snapshotImage) : I
 
     private readonly Lazy<List<byte[]>> _clip = new(LoadClip);
     private readonly List<Timer> _timers = [];
+    private readonly Dictionary<long, Session> _live = [];
+    private readonly HashSet<long> _damaged = [];
+
+    /// <summary>
+    /// Makes a demo camera behave as if its video loses packets (true): no more pictures, and the
+    /// damage is reported as a real session reports it, including in any session it opens next (as
+    /// a lossy network would). False restores it. For the screenshot run and UI tests.
+    /// </summary>
+    public void SimulateDamage(long cameraId, bool damaged)
+    {
+        Session? session;
+        lock (_timers)
+        {
+            if (damaged)
+                _damaged.Add(cameraId);
+            else
+                _damaged.Remove(cameraId);
+            _live.TryGetValue(cameraId, out session);
+        }
+        session?.SetDamaged(damaged);
+    }
 
     public IRingConnection Connect(string refreshToken) => new Connection(this);
 
@@ -128,23 +149,43 @@ internal sealed class DemoRing(ILiveMediaRouter media, byte[] snapshotImage) : I
     {
         private readonly DemoRing _ring;
         private readonly Timer _timer;
+        private readonly long _cameraId;
+        private readonly ILiveSessionSink _sink;
+        private readonly SynchronizationContext? _loop;
         private int _next;
         private int _ended;
+        private volatile bool _damaged;
 
         public Session(DemoRing ring, long cameraId, ILiveSessionSink sink, SynchronizationContext? loop)
         {
             _ring = ring;
+            _cameraId = cameraId;
+            _sink = sink;
+            _loop = loop;
             List<byte[]> clip = ring._clip.Value;
             _timer = new Timer(_ =>
             {
-                if (Volatile.Read(ref _ended) == 1)
+                if (Volatile.Read(ref _ended) == 1 || _damaged)
                     return;
                 byte[] au = clip[_next++ % clip.Count];
                 ring.Router.Video(cameraId, au, (uint)(_next * 3750));
                 loop?.Post(_ => sink.OnMedia(au.Length), null);
             }, null, 0, 1000 / 24);
+            bool damaged;
             lock (ring._timers)
+            {
                 ring._timers.Add(_timer);
+                ring._live[cameraId] = this;
+                damaged = ring._damaged.Contains(cameraId);
+            }
+            if (damaged)
+                SetDamaged(true); // posted, so it lands after the stream adopts this session
+        }
+
+        public void SetDamaged(bool damaged)
+        {
+            _damaged = damaged;
+            _loop?.Post(_ => _sink.OnVideoDamaged(damaged), null);
         }
 
         public event Action? Ended;
@@ -155,7 +196,11 @@ internal sealed class DemoRing(ILiveMediaRouter media, byte[] snapshotImage) : I
                 return;
             _timer.Dispose();
             lock (_ring._timers)
+            {
                 _ring._timers.Remove(_timer);
+                if (_ring._live.GetValueOrDefault(_cameraId) == this)
+                    _ring._live.Remove(_cameraId);
+            }
             Ended?.Invoke();
         }
     }

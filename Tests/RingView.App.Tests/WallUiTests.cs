@@ -187,4 +187,22 @@ public sealed class WallUiTests
         ui.Settle();
         ui.FindAll<Button>(b => b.Content as string == "Restart & install").Should().BeEmpty();
     });
+
+    [Fact]
+    public Task DamagedVideoShowsTheRedErrorAndNoPicture() => TestApp.Run(() =>
+    {
+        using UiHarness ui = Wall();
+        TileViewModel front = ui.Wall.Tiles.First(t => t.Name == "Front");
+        ui.WaitUntil(() => front.IsVideo, "live video on Front");
+
+        ui.Host.Demo!.SimulateDamage(front.Id, true);
+        ui.WaitUntil(() => front.IsVideoDamaged, "the damaged stage");
+        TileView tile = ui.Tile("Front");
+        tile.GetVisualDescendants().OfType<Image>().Single(i => i.Name == "Video").IsEffectivelyVisible
+            .Should().BeFalse("the last picture is not left on screen");
+        ui.Find<TextBlock>(t => t.Text == "Video lost in transit", "the error").Should().NotBeNull();
+
+        ui.Host.Demo.SimulateDamage(front.Id, false);
+        ui.WaitUntil(() => front.IsVideo, "video again after a clean keyframe");
+    });
 }

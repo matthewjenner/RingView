@@ -44,7 +44,8 @@ internal static class ProductionSmoke
             controller = new WallController(
                 new RingConnector(http, router, TimeProvider.System, (id, v) => Console.WriteLine(
                     $"{Pos(id)} session video: {v.Packets} packets, {v.Lost} lost ({v.LossPercent:F1}%), {v.Late} late, " +
-                    $"{v.Duplicates} dup, largest payload {v.LargestPayload} B, {v.LargePackets} full-size (>= {RtpVideoStats.LargePayload} B)")),
+                    $"{v.Duplicates} dup, largest payload {v.LargestPayload} B, {v.LargePackets} full-size (>= {RtpVideoStats.LargePayload} B), " +
+                    $"{v.FramesWithheld} damaged frames withheld")),
                 new RingSignIn(http, redactor),
                 new CountingVault(new DpapiTokenVault(paths.Token), () => Interlocked.Increment(ref rotations)),
                 new ReadOnlySettings(paths.Settings),
@@ -75,7 +76,7 @@ internal static class ProductionSmoke
             await Task.Delay(TimeSpan.FromSeconds(30));
             IReadOnlyList<KeepAliveState> states = await loop.InvokeAsync(() => Task.FromResult(controller.StreamStates));
             Console.WriteLine("status: " + string.Join("; ", states.Select(s =>
-                $"{Pos(s.CameraId)} {(s.Running ? (s.Connecting ? "connecting" : "live") : "stopped")} sessions={s.SessionCount} " +
+                $"{Pos(s.CameraId)} {(s.Running ? (s.Connecting ? "connecting" : s.VideoDamaged ? "DAMAGED" : "live") : "stopped")} sessions={s.SessionCount} " +
                 $"swaps={s.ScheduledRestarts} early-ends={s.UnexpectedEnds} frames={frames.GetValueOrDefault(s.CameraId)} audio={audio.GetValueOrDefault(s.CameraId)}" +
                 (media?.Pipeline(s.CameraId) is { } p ? $" decoded={p.Decoded} ({p.DecoderKind}) dropped={p.Dropped} audio-decoded={media.Audio.DecodedPackets(s.CameraId)}" : ""))));
             process.Refresh();

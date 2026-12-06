@@ -54,7 +54,7 @@ public sealed partial class App : Application
 
             _ = _host.StartAsync();
             if (AppArgs.ScreenshotFolder is { } folder)
-                _ = Screenshots.RunAsync(_window, viewModel, folder, Quit);
+                _ = Screenshots.RunAsync(_window, viewModel, _host, folder, Quit);
         }
         base.OnFrameworkInitializationCompleted();
     }

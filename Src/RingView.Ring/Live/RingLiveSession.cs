@@ -26,6 +26,11 @@ internal sealed class RingLiveSession : ILiveSession
             media.Video(cameraId, frame, ts);
             Count(frame.Length);
         };
+        peer.VideoDamaged += damaged => Post(() =>
+        {
+            if (Volatile.Read(ref _ended) == 0)
+                _sink.OnVideoDamaged(damaged);
+        });
         peer.AudioPayload += (payload, ts, codec) =>
         {
             media.Audio(cameraId, payload, ts, codec);

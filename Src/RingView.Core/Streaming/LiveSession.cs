@@ -18,6 +18,12 @@ public interface ILiveSessionSink
 {
     /// <summary>Media arrived (any amount); the first call marks the stream as connected.</summary>
     void OnMedia(int bytes);
+
+    /// <summary>
+    /// The session's video lost frames and its picture cannot be trusted (true), or a clean
+    /// keyframe restored it (false). Damaged frames are never decoded.
+    /// </summary>
+    void OnVideoDamaged(bool damaged);
 }
 
 /// <summary>Opens live sessions for one camera.</summary>

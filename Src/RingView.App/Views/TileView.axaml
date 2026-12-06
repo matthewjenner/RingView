@@ -37,6 +37,12 @@
                     <TextBlock Text="Stream error" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     <Button Classes="small" Content="Retry" HorizontalAlignment="Center" Command="{Binding GoLiveCommand}" />
                 </StackPanel>
+                <!-- Frames were lost: no picture at all (never a stale or broken one) until a clean keyframe. -->
+                <StackPanel Classes="damaged" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsVideoDamaged}">
+                    <TextBlock Classes="icon" Text="&#x26A0;" />
+                    <TextBlock Text="Video lost in transit" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Classes="dim" Text="Waiting for a complete picture from the camera" FontSize="12" HorizontalAlignment="Center" />
+                </StackPanel>
                 <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsIdle}">
                     <TextBlock Classes="icon" Text="&#x25B6;" />
                     <TextBlock Text="Idle" FontWeight="SemiBold" HorizontalAlignment="Center" />

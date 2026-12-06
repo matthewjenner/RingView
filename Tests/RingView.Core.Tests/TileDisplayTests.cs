@@ -136,4 +136,17 @@ public sealed class TileDisplayTests
         Show(BatteryCam with { BatteryReportedAt = Now.AddMinutes(1) }, Snap).BatteryTone
             .Should().Be(BatteryTone.Current, "Ring's clock can run slightly ahead of this one");
     }
+
+    [Fact]
+    public void DamagedVideoReplacesThePictureWithAnError()
+    {
+        TileDisplay d = Show(Wired, Live, Stream() with { VideoDamaged = true });
+        d.Stage.Should().Be(TileStage.VideoDamaged, "never a stale or broken picture");
+        d.Status.Should().Be(TileStatus.Live);
+        d.StatusDotAmber.Should().BeTrue();
+        d.ShowStop.Should().BeTrue();
+
+        Show(Wired with { IsOffline = true }, Live, Stream() with { VideoDamaged = true }).Stage.Should().Be(TileStage.Offline);
+        Show(Wired, Live, Stream()).Stage.Should().Be(TileStage.Video);
+    }
 }

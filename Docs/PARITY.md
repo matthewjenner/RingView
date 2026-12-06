@@ -81,6 +81,10 @@ app, `[x]` verified (screenshot, live run, or a golden/unit test as noted).
 - [x] Status: green dot + uptime while live (amber while reconnecting);
       "snapshot . 5m" pill in snapshot mode; "idle"; "offline" (screenshot)
 - [x] Battery % pill on battery cams (screenshot)
+- [x] Beyond Electron: when packets are lost, the tile shows a red "Video lost
+      in transit" error until a complete keyframe arrives, never a stale or
+      smeared picture (H264FrameAssemblerTests, UI test, screenshot, live runs
+      over a lossy VPN and a clean path)
 - [x] Beyond Electron: the battery level is refreshed every minute, and the pill
       turns orange when Ring has had no report from the camera for 30 min and
       red after 2 h, so an old level never passes as current (TileDisplayTests,

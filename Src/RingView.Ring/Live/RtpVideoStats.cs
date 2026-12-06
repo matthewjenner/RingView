@@ -7,7 +7,9 @@ namespace RingView.Ring.Live;
 /// <param name="Duplicates">Packets received twice.</param>
 /// <param name="LargestPayload">The largest RTP payload received, in bytes.</param>
 /// <param name="LargePackets">Packets with a payload of at least <see cref="RtpVideoStats.LargePayload"/> bytes.</param>
-public readonly record struct RtpVideoStatsSnapshot(long Packets, long Lost, long Late, long Duplicates, int LargestPayload, long LargePackets)
+/// <param name="FramesWithheld">Frames not decoded because they, or a frame they built on, were incomplete.</param>
+public readonly record struct RtpVideoStatsSnapshot(long Packets, long Lost, long Late, long Duplicates, int LargestPayload, long LargePackets,
+    long FramesWithheld = 0)
 {
     /// <summary>Lost as a share of the packets that should have arrived, 0-100.</summary>
     public double LossPercent => Packets + Lost == 0 ? 0 : 100.0 * Lost / (Packets + Lost);
